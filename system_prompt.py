@@ -7,7 +7,7 @@ from browser_use import Agent, BrowserConfig, Browser, Controller
 from browser_use.llm import ChatOpenAI
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from prompt import get_restaurant_search_prompt
+from prompt import get_review_search_prompt
 
 load_dotenv()
 
@@ -22,20 +22,12 @@ class Review(BaseModel):
     author: str
     review_text: str
     time_updated: str
+    source: str
 
-
-class Restaurant(BaseModel):
-    restaurant_name: str
-    rating: float
-    num_comments: int
+class Reviews(BaseModel):
     reviews: List[Review]
 
-
-class Restaurants(BaseModel):
-    restaurants: List[Restaurant]
-
-
-controller = Controller(output_model=Restaurants)
+controller = Controller(output_model=Reviews)
 
 
 async def main():
@@ -43,8 +35,8 @@ async def main():
                      temperature=1.0,
                      api_key=os.getenv('OPEN_API_KEY'))
 
-    promp = get_restaurant_search_prompt('https://www.google.com/maps',
-                                         city='Colombo')
+    promp = get_review_search_prompt('https://www.google.com/maps/place/?q=place_id:ChIJNf5ERfLx4joRaVlXl0Uk8ic',
+                                         review_count=161)
 
     agent = Agent(
         task=promp,
@@ -57,7 +49,7 @@ async def main():
     result = history.final_result()
     print(result)
     if result:
-        parsed: Restaurants = Restaurants.model_validate_json(result)
+        parsed: Reviews = Reviews.model_validate_json(result)
 
         with open('hello.json', 'w', encoding='utf-8') as f:
             json.dump(parsed.model_dump(), f, indent=2)
